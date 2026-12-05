@@ -27,7 +27,7 @@ class MyToolWindowFactory : ToolWindowFactory {
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
         val service = toolWindow.project.service<MyProjectService>()
 
-        toolWindow.addComposeTab(tabDisplayName = "Parse") {
+        toolWindow.addComposeTab(tabDisplayName = "Parse", focusOnClickInside = true) {
             val typeGeneratorState: JsonTypeGeneratorState by service.jsonTypeGeneratorState.collectAsState()
             val generatedType: ParsedType? = typeGeneratorState.generatedType
             val targetLanguage: TargetLanguage = typeGeneratorState.targetLanguage
@@ -59,7 +59,7 @@ class MyToolWindowFactory : ToolWindowFactory {
         }
 
 
-        toolWindow.addComposeTab(tabDisplayName = "View Structure") {
+        toolWindow.addComposeTab(tabDisplayName = "View Structure", focusOnClickInside = true) {
             val jsonStructureEvents: JsonSmithEvent? by service.jsonStructureParsingEvents.collectAsState(initial = null)
             val jsonStructureState: JsonStructureState by service.jsonStructureState.collectAsState()
             val flattenedJson: List<JsonTreeItem> = jsonStructureState.flattenedJson
@@ -111,7 +111,7 @@ class MyToolWindowFactory : ToolWindowFactory {
             }
         }
 
-        toolWindow.addComposeTab(tabDisplayName = "Query") {
+        toolWindow.addComposeTab(tabDisplayName = "Query", focusOnClickInside = true) {
             val jsonQueryState: JsonQueryState by service.jsonQueryState.collectAsState()
             val jsonArrayStructure: JsonArrayStructure? = jsonQueryState.jsonArrayStructure
             val filteredJsonArray: JsonArray? = jsonQueryState.filteredJsonArray
