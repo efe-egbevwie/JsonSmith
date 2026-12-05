@@ -1,11 +1,12 @@
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.markdownToHTML
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 
 plugins {
     id("java") // Java support
     alias(libs.plugins.kotlin) // Kotlin support
-    alias(libs.plugins.intelliJPlatform) // IntelliJ Platform Gradle Plugin
+    id("org.jetbrains.intellij.platform") // IntelliJ Platform Gradle Plugin
     alias(libs.plugins.changelog) // Gradle Changelog Plugin
     alias(libs.plugins.qodana) // Gradle Qodana Plugin
     alias(libs.plugins.kover) // Gradle Kover Plugin
@@ -19,41 +20,75 @@ version = providers.gradleProperty("pluginVersion").get()
 
 // Set the JVM language level used to build the project.
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
+    compilerOptions {
+        // The plugin runs on the IDE's bundled Kotlin stdlib; 2025.2 ships 2.2.
+        apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
+    }
 }
 
-// Configure project's dependencies
-repositories {
-    mavenCentral()
+val platformVersion: String = providers.gradleProperty("platformVersion").getOrElse("2025.2.6.2")
+//val platformVersion: String = "2026.3"
 
-    // IntelliJ Platform Gradle Plugin Repositories Extension - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-repositories-extension.html
-    intellijPlatform {
-        defaultRepositories()
-        localPlatformArtifacts()
-        maven("https://packages.jetbrains.team/maven/p/kpm/public/")
-    }
-    google {
-        mavenContent {
-            includeGroupAndSubgroups("androidx")
-            includeGroupAndSubgroups("com.android")
-            includeGroupAndSubgroups("com.google")
-        }
-        maven("https://packages.jetbrains.team/maven/p/firework/dev")
-        maven("https://packages.jetbrains.team/maven/p/kpm/public/")
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
-        maven("https://packages.jetbrains.team/maven/p/firework/dev")
-    }
 
+fun isPlatformAtLeast(year: Int, release: Int): Boolean = platformVersion.split('.').let { parts ->
+    val y = parts[0].toInt()
+    val r = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    y > year || (y == year && r >= release)
 }
+
+// 2026.3 moved XML PSI into a separate plugin.
+val isPlatform2026_3OrLater: Boolean = isPlatformAtLeast(2026, 3)
+
+// 2025.3 split the Compose runtime out of intellij.libraries.compose.foundation.desktop into its own module.
+val hasComposeRuntimeModule: Boolean = isPlatformAtLeast(2025, 3)
+
+
+// Project repositories are declared centrally in settings.gradle.kts via the
+// IntelliJ Platform Gradle Plugin Settings plugin (dependencyResolutionManagement).
 configurations.forEach { it.exclude("org.jetbrains.kotlinx", "kotlinx-coroutines-core") }
+
+// Compose, Skiko and Jewel are provided by the IDE. Transitive copies must not be bundled (they shadow the IDE's)
+// nor compiled against (a newer copy lets the compiler bind to APIs the IDE doesn't have).
+val ideProvidedComposeGroups = listOf(
+    "org.jetbrains.compose.animation",
+    "org.jetbrains.compose.annotation-internal",
+    "org.jetbrains.compose.collection-internal",
+    "org.jetbrains.compose.desktop",
+    "org.jetbrains.compose.foundation",
+    "org.jetbrains.compose.runtime",
+    "org.jetbrains.compose.ui",
+    "androidx.compose.animation",
+    "androidx.compose.foundation",
+    "androidx.compose.runtime",
+    "androidx.compose.ui",
+    "org.jetbrains.skiko",
+    "org.jetbrains.jewel",
+)
+configurations.compileClasspath {
+    ideProvidedComposeGroups.forEach { exclude(group = it) }
+}
+configurations.runtimeClasspath {
+    (ideProvidedComposeGroups + listOf(
+        "androidx.annotation",
+        "androidx.collection",
+        "androidx.lifecycle",
+        "androidx.savedstate",
+        "androidx.core",
+        "org.jetbrains.androidx.lifecycle",
+        "org.jetbrains.androidx.core",
+        "org.jetbrains.androidx.savedstate",
+    )).forEach { exclude(group = it) }
+    exclude(group = "org.jetbrains.compose.components", module = "components-ui-tooling-preview")
+    exclude(group = "org.jetbrains.compose.components", module = "components-ui-tooling-preview-desktop")
+}
 
 
 // Dependencies are managed with Gradle version catalog - read more: https://docs.gradle.org/current/userguide/platforms.html#sub:version-catalog
 dependencies {
     // IntelliJ Platform Gradle Plugin Dependencies Extension - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html
     intellijPlatform {
-        create(providers.gradleProperty("platformType"), providers.gradleProperty("platformVersion"))
+        intellijIdea(platformVersion)
 
         // Plugin Dependencies. Uses `platformBundledPlugins` property from the gradle.properties file for bundled IntelliJ Platform plugins.
         bundledPlugins(providers.gradleProperty("platformBundledPlugins").map { it.split(',') })
@@ -61,39 +96,27 @@ dependencies {
         // Plugin Dependencies. Uses `platformPlugins` property from the gradle.properties file for plugin from JetBrains Marketplace.
         plugins(providers.gradleProperty("platformPlugins").map { it.split(',') })
 
-        instrumentationTools()
         pluginVerifier()
         zipSigner()
         testFramework(TestFrameworkType.Platform)
+
+        bundledModule("intellij.platform.jewel.foundation")
+        bundledModule("intellij.platform.jewel.ui")
+        bundledModule("intellij.platform.jewel.ideLafBridge")
+        if (hasComposeRuntimeModule) {
+            bundledModule("intellij.libraries.compose.runtime.desktop")
+        }
+        bundledModule("intellij.libraries.compose.foundation.desktop")
+        bundledModule("intellij.libraries.skiko")
+        bundledModule("intellij.platform.jewel.markdown.ideLafBridgeStyling")
     }
 
-    implementation("org.jetbrains.jewel:jewel-ide-laf-bridge-241:0.27.0") {
-        exclude(group = "org.jetbrains.kotlinx")
-    }
-
-    implementation(compose.desktop.macos_arm64) {
-        exclude(group = "org.jetbrains.kotlinx")
-    }
-    implementation(compose.desktop.macos_x64) {
-        exclude(group = "org.jetbrains.kotlinx")
-    }
-    implementation(compose.desktop.windows_x64) {
-        exclude(group = "org.jetbrains.kotlinx")
-    }
-    implementation(compose.desktop.linux_x64) {
-        exclude(group = "org.jetbrains.kotlinx")
-    }
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3") {
         exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-core")
     }
     implementation(project(":parser"))
-    implementation(compose.components.resources) {
-        exclude(group = "org.jetbrains.kotlinx")
-    }
-    implementation(libs.kodeView)
-    implementation(libs.jsonTree){
-        exclude(group = "org.jetbrains.kotlinx")
-    }
+    implementation(libs.highlights)
+    implementation(libs.composeResources)
     testImplementation(libs.bundles.testing)
 }
 
@@ -150,7 +173,7 @@ intellijPlatform {
 
     pluginVerification {
         ides {
-            recommended()
+            create(IntelliJPlatformType.IntellijIdea, providers.gradleProperty("platformVersion"))
         }
     }
 }
@@ -204,11 +227,12 @@ intellijPlatform {
     autoReload = true
 }
 
-compose.resources {
-    publicResClass = true
-    generateResClass = auto
-}
-
 tasks.named("buildPlugin"){
     dependsOn(tasks.named("test"))
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.github.efeegbevwie.jsonsmith.plugin.generated.resources"
+    generateResClass = always
 }

@@ -1,6 +1,10 @@
 <!-- Keep a Changelog guide -> https://keepachangelog.com -->
 
 # JsonSmith Changelog
+
+### [1.5.1]
+- Added support for newer IntelliJ platform versions
+
 ### [1.5.0]
 ### Added
 - Support for querying JSON arrays

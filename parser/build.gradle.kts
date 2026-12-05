@@ -6,10 +6,6 @@ plugins {
 group = "com.efe"
 version = "1.4.0"
 
-repositories {
-    mavenCentral()
-}
-
 kotlin {
     jvm()
     val hostOs = System.getProperty("os.name")

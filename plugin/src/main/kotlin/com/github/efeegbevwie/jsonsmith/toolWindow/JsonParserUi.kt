@@ -2,7 +2,6 @@ package com.github.efeegbevwie.jsonsmith.toolWindow
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -18,10 +17,16 @@ import com.efe.jsonSmith.parser.targetLanguages.TargetLanguageConfig
 import com.efe.jsonSmith.parser.targetLanguages.displayName
 import com.efe.jsonSmith.parser.targetLanguages.enabledTargetLanguages
 import com.github.efeegbevwie.jsonsmith.models.JsonSmithEvent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import dev.snipme.highlights.model.BoldHighlight
+import dev.snipme.highlights.model.CodeHighlight
+import dev.snipme.highlights.model.ColorHighlight
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxThemes
-import generateAnnotatedString
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Outline
 import org.jetbrains.jewel.ui.component.*
@@ -71,8 +76,8 @@ fun JsonParsingToolWindowContent(
 
         AnimatedVisibility(visible = event != null) {
             when (event?.errorEvent) {
-                true -> ErrorBanner(text = event.message)
-                false -> SuccessBanner(text = event.message)
+                true -> DefaultErrorBanner (text = event.message)
+                false -> DefaultSuccessBanner(text = event.message)
                 null -> {}
             }
         }
@@ -184,7 +189,7 @@ fun JsonParsingToolWindowContent(
                                     Highlights
                                         .Builder(code = generatedCode.trimIndent())
                                         .language(targetLanguage.getCodeTextLanguage())
-                                        .theme(SyntaxThemes.darcula(darkMode = isSystemInDarkTheme()))
+                                        .theme(SyntaxThemes.darcula(darkMode = JewelTheme.isDark))
                                         .build()
 
                                 val currentText = TextFieldValue(
@@ -223,4 +228,16 @@ private fun TargetLanguage.getCodeTextLanguage(): SyntaxLanguage =
         is Go -> SyntaxLanguage.GO
         is Java -> SyntaxLanguage.JAVA
         is Kotlin -> SyntaxLanguage.KOTLIN
+    }
+
+private fun List<CodeHighlight>.generateAnnotatedString(code: String): AnnotatedString =
+    buildAnnotatedString {
+        append(code)
+        for (highlight in this@generateAnnotatedString) {
+            val style = when (highlight) {
+                is BoldHighlight -> SpanStyle(fontWeight = FontWeight.Bold)
+                is ColorHighlight -> SpanStyle(color = Color(highlight.rgb).copy(alpha = 1f))
+            }
+            addStyle(style, highlight.location.start, highlight.location.end)
+        }
     }

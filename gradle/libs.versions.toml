@@ -6,17 +6,16 @@ turbine = "0.7.0"
 mockk = "1.13.3"
 kotlinCoroutines = "1.8.1"
 okio = "3.5.0"
-kodeView = "0.9.0"
+highlights = "1.0.0"
 
 # plugins
 changelog = "2.2.1"
-intelliJPlatform = "2.3.0"
-kotlin = "2.1.20-Beta2"
+kotlin = "2.4.21"
 kover = "0.8.3"
 qodana = "2024.2.3"
-compose-multiplatform = "1.7.1"
 kotlinxSerializationJson = "1.8.0"
-jsonTree = "2.5.0"
+# Bundled Compose libraries must not be newer than the Compose in the oldest supported IDE (2025.2 -> Compose 1.9).
+composeMultiplatform = "1.9.0"
 
 
 [libraries]
@@ -26,19 +25,18 @@ mockk = {module = "io.mockk:mockk", version.ref = "mockk"}
 kotlin-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinCoroutines" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 kotlinxSerializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
-kodeView = {module = "dev.snipme:kodeview", version.ref = "kodeView"}
-jsonTree = {module = "com.sebastianneubauer.jsontree:jsontree-jvm", version.ref = "jsonTree"}
+highlights = { module = "dev.snipme:highlights", version.ref = "highlights" }
+composeResources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 
 [bundles]
 testing = ["junit", "kotlin-coroutines-test", "turbine", "mockk"]
 
 [plugins]
 changelog = { id = "org.jetbrains.changelog", version.ref = "changelog" }
-intelliJPlatform = { id = "org.jetbrains.intellij.platform", version.ref = "intelliJPlatform" }
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 qodana = { id = "org.jetbrains.qodana", version.ref = "qodana" }
-compose = {id = "org.jetbrains.compose", version.ref = "compose-multiplatform"}
+compose = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinxSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

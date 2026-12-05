@@ -74,8 +74,8 @@ fun JsonStructureContent(
 
         AnimatedVisibility(visible = event != null) {
             when (event?.errorEvent) {
-                true -> ErrorBanner(text = event.message)
-                false -> SuccessBanner(text = event.message)
+                true -> DefaultErrorBanner (text = event.message)
+                false -> DefaultSuccessBanner(text = event.message)
                 null -> {}
             }
         }

@@ -29,7 +29,6 @@ import org.jetbrains.jewel.ui.component.styling.DropdownStyle
 import org.jetbrains.jewel.ui.focusOutline
 import org.jetbrains.jewel.ui.outline
 import org.jetbrains.jewel.ui.theme.dropdownStyle
-import org.jetbrains.jewel.ui.util.thenIf
 
 @Composable
 fun AutoCompleteTextField(
@@ -111,7 +110,8 @@ fun AutoCompleteTextField(
                     menuModifier
                         .focusProperties { canFocus = false }
                         .defaultMinSize(minWidth = with(density) { componentWidth.toDp() }),
-                style = style.menuStyle,
+
+
                 horizontalAlignment = Alignment.Start,
                 content = {
                     menuContent(selectedSuggestionIndex)
@@ -121,3 +121,5 @@ fun AutoCompleteTextField(
     }
 }
 
+private inline fun Modifier.thenIf(condition: Boolean, block: Modifier.() -> Modifier): Modifier =
+    if (condition) block() else this
