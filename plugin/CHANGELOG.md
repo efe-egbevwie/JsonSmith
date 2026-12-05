@@ -2,7 +2,7 @@
 
 # JsonSmith Changelog
 
-### [1.5.1]
+### [1.5.2]
 - Added support for newer IntelliJ platform versions
 
 ### [1.5.0]
